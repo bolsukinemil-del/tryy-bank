@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Try-Bank Professional Ultimate Luxury Edition v9.0</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        /* ============================================================
+           ГЛОБАЛЬНЫЕ НАСТРОЙКИ И ПЕРЕМЕННЫЕ
+           ============================================================ */
+        :root {
+            --sber-primary: #21a038;
+            --sber-dark: #1a802d;
+            --sber-light: #93f9b9;
+            --sber-gradient: linear-gradient(135deg, #1d976c 0%, #93f9b9 100%);
+            --bg-main: #f4f4f4;
+            --white: #ffffff;
+            --black: #000000;
+            --gray-deep: #1a1a1a;
+            --text-main: #333333;
+            --text-muted: #888888;
+            --shadow-standard: 0 10px 25px rgba(0,0,0,0.06);
+            --shadow-heavy: 0 15px 35px rgba(0,0,0,0.15);
+            --radius-xl: 30px;
+            --radius-lg: 20px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--black);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           ОБОЛОЧКА ПРИЛОЖЕНИЯ
+           ============================================================ */
+        #app-shell {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            background: var(--bg-main);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 100px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        /* ЭКРАНЫ */
+        .screen {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding-bottom: 95px; /* Отступ под навигацию */
+            overflow-y: auto;
+            background: var(--bg-main);
+            z-index: 5;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: screenAppear 0.4s ease-out;
+        }
+
+        @keyframes screenAppear {
+            from { opacity: 0; transform: scale(1.05); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* ============================================================
+           КОМПОНЕНТЫ ИНТЕРФЕЙСА
+           ============================================================ */
+        
+        /* ШАПКА */
+        .header-main {
+            background: var(--white);
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-logo {
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--sber-primary);
+            letter-spacing: -1px;
+        }
+
+        /* КАРТА VISA */
+        .card-container {
+            padding: 20px;
+            perspective: 1000px;
+        }
+
+        .visa-card {
+            width: 100%;
+            height: 220px;
+            background: var(--sber-gradient);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 20px 40px rgba(33, 160, 56, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visa-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .card-chip {
+            width: 55px;
+            height: 40px;
+            background: linear-gradient(135deg, #ffd700 0%, #daa520 100%);
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .card-num {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            letter-spacing: 3px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* БАЛАНСЫ */
+        .balance-block {
+            padding: 10px 30px;
+            margin-bottom: 20px;
+        }
+
+        .label-small {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .amt-rub {
+            font-size: 48px;
+            font-weight: 900;
+            color: var(--black);
+            margin: 5px 0;
+        }
+
+        .amt-usd {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--sber-primary);
+        }
+
+        /* СЕТКА ДЕЙСТВИЙ */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding: 0 25px;
+            margin-bottom: 30px;
+        }
+
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .icon-circle {
+            width: 65px;
+            height: 65px;
+            background: var(--white);
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: var(--shadow-standard);
+            margin-bottom: 10px;
+            transition: var(--transition);
+        }
+
+        .action-btn:active .icon-circle {
+            transform: scale(0.85);
+            background: #f0f0f0;
+        }
+
+        .action-text {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* СПИСКИ И КАРТОЧКИ */
+        .section-title {
+            padding: 0 30px;
+            font-size: 20px;
+            font-weight: 900;
+            margin-bottom: 15px;
+        }
+
+        .history-item {
+            background: var(--white);
+            margin: 0 25px 12px 25px;
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-standard);
+        }
+
+        /* КЛИКЕР */
+        .clicker-zone {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 40px;
+        }
+
+        .main-coin {
+            width: 260px;
+            height: 260px;
+            background: var(--sber-gradient);
+            border-radius: 50%;
+            border: 12px solid var(--white);
+            box-shadow: 0 25px 50px rgba(33, 160, 56, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            font-size: 100px;
+            font-weight: 900;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.05s;
+        }
+
+        .main-coin:active {
+            transform: scale(0.92);
+        }
+
+        /* ЛИДЕРБОРД ГИГАНТСКИЙ */
+        .leader-entry {
+            background: var(--white);
+            margin: 10px 20px;
+            padding: 18px;
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            box-shadow: var(--shadow-standard);
+            border: 2px solid transparent;
+        }
+
+        .leader-entry.me {
+            border-color: var(--sber-primary);
+            background: #fafffb;
+        }
+
+        .rank-badge {
+            width: 45px;
+            height: 45px;
+            background: #f0f0f0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 18px;
+            color: #555;
+        }
+
+        .info-col {
+            flex: 1;
+            margin-left: 15px;
+        }
+
+        .info-name { font-weight: 800; font-size: 17px; }
+        .info-card { font-size: 11px; color: var(--text-muted); font-family: monospace; }
+
+        .stats-col { text-align: right; }
+        .stats-rub { color: var(--sber-primary); font-weight: 900; font-size: 16px; }
+        .stats-usd { color: #2980b9; font-weight: 700; font-size: 13px; }
+
+        /* ВВОД ДАННЫХ */
+        .input-group {
+            padding: 25px;
+            background: var(--white);
+            margin: 20px;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-heavy);
+        }
+
+        .luxury-input {
+            width: 100%;
+            padding: 20px;
+            background: #f9f9f9;
+            border: 2px solid #eee;
+            border-radius: 18px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            transition: var(--transition);
+        }
+
+        .luxury-input:focus {
+            border-color: var(--sber-primary);
+            background: var(--white);
+        }
+
+        .luxury-btn {
+            width: 100%;
+            padding: 20px;
+            background: var(--sber-primary);
+            color: var(--white);
+            border: none;
+            border-radius: 18px;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(33, 160, 56, 0.2);
+            transition: var(--transition);
+        }
+
+        .luxury-btn:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        /* НИЖНЯЯ ПАНЕЛЬ */
+        .bottom-bar {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 90px;
+            background: var(--white);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 1000;
+            padding-bottom: 10px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #ccc;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 11px;
+            transition: var(--transition);
+        }
+
+        .nav-item.active {
+            color: var(--sber-primary);
+        }
+
+        .nav-item i {
+            font-size: 28px;
+            font-style: normal;
+            margin-bottom: 4px;
+        }
+
+        /* ПРЕЛОАДЕР ГИГАНТСКИЙ */
+        #luxury-loader {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--white);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid var(--sber-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="luxury-loader">
+        <div class="spinner"></div>
+        <h1 style="margin-top:25px; color:var(--sber-primary); letter-spacing: 5px;">TRY-BANK</h1>
+        <p style="color:#aaa; font-weight:bold; margin-top:10px;">PREMIUM MOBILE BANKING</p>
+    </div>
+
+    <div id="app-shell">
+        
+        <div id="scr-auth" class="screen">
+            <div style="padding: 80px 40px; text-align: center;">
+                <div style="font-size: 100px; margin-bottom: 20px;">🏦</div>
+                <h1 style="font-size: 32px; font-weight: 900;">Добро пожаловать</h1>
+                <p style="color: #888; margin-bottom: 40px;">Введите данные для входа в систему</p>
+                
+                <input type="text" id="inp-name" class="luxury-input" placeholder="Ваше полное имя">
+                <input type="email" id="inp-email" class="luxury-input" placeholder="Электронная почта">
+                <input type="password" id="inp-pass" class="luxury-input" placeholder="Пароль">
+                
+                <button class="luxury-btn" onclick="apiAuth('login')">ВОЙТИ В СИСТЕМУ</button>
+                <button class="luxury-btn" onclick="apiAuth('reg')" style="background: #555; margin-top: 15px;">РЕГИСТРАЦИЯ</button>
+            </div>
+        </div>
+
+        <div id="scr-main" class="screen">
+            <header class="header-main">
+                <div class="header-logo">S Try-Bank</div>
+                <div style="font-size: 24px; cursor: pointer;" id="bell-icon">🔔</div>
+            </header>
+
+            <div id="bonus-banner" style="display: none; background: linear-gradient(135deg, #9b59b6, #8e44ad); color: white; padding: 12px 25px; margin: 0 25px 20px 25px; border-radius: 0 0 15px 15px; text-align: center; font-weight: bold; animation: pulse 2s infinite;">
+                🎁 АКТИВЕН БОНУС: +<span id="bonus-amount">0</span>₽/клик (осталось <span id="bonus-time">0</span> мин)
+            </div>
+
+            <div class="card-container">
+                <div class="visa-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div class="card-chip"></div>
+                        <div style="font-weight:900; font-style:italic; font-size:20px;">Platinum</div>
+                    </div>
+                    <div class="card-num" id="ui-card-num">**** **** **** ****</div>
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                        <div id="ui-card-name" style="text-transform:uppercase; font-weight:bold;">CLIENT NAME</div>
+                        <div style="font-size:14px; font-weight:bold;">12/29</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="balance-block">
+                <p class="label-small">Общий баланс</p>
+                <h1 class="amt-rub"><span id="ui-rub">0</span> ₽</h1>
+                <p class="amt-usd"><span id="ui-usd">0</span> $</p>
+            </div>
+
+            <div class="quick-actions">
+                <div class="action-btn" onclick="showScreen('clicker')">
+                    <div class="icon-circle" style="color:#21a038;">🖱</div>
+                    <span class="action-text">Кликер</span>
+                </div>
+                <div class="action-btn" onclick="showScreen('transfer')">
+                    <div class="icon-circle" style="color:#1e88e5;">💸</div>
+                    <span class="action-text">Перевод</span>
+                </div>
+                <div class="action-btn" onclick="showScreen('exchange')">
+                    <div class="icon-circle" style="color:#fb8c00;">💱</div>
+                    <span class="action-text">Обмен</span>
+                </div>
+                <div class="action-btn" onclick="showScreen('invest')">
+                    <div class="icon-circle" style="color:#8e24aa;">📈</div>
+                    <span class="action-text">Биржа</span>
+                </div>
+            </div>
+
+            <h2 class="section-title">История транзакций</h2>
+            <div id="ui-history-list"></div>
+        </div>
+
+        <div id="scr-clicker" class="screen">
+            <header class="header-main">
+                <div onclick="showScreen('main')" style="font-weight:900; color:var(--sber-primary); cursor:pointer;">← НАЗАД</div>
+                <div class="header-logo" style="font-size:18px;">ЗАРАБОТОК ₽</div>
+                <div></div>
+            </header>
+            <div class="clicker-zone">
+                <div id="click-bal-disp" style="font-size:36px; font-weight:900; margin-bottom:10px;">0 ₽</div>
+                <div class="main-coin" onclick="performTap()">₽</div>
+                <p style="color:#888; margin-top:20px;">Мощность майнинга: <b id="ui-pwr">1</b> ₽</p>
+            </div>
+            <div style="padding:0 25px 20px 25px;">
+                <button class="luxury-btn" onclick="buyPower(500, 2)">АПГРЕЙД Х2 (500 ₽)</button>
+                <button class="luxury-btn" onclick="buyPower(5000, 10)" style="background:#444; margin-top:10px;">АПГРЕЙД Х10 (5000 ₽)</button>
+            </div>
+        </div>
+
+        <div id="scr-transfer" class="screen">
+            <header class="header-main">
+                <div onclick="showScreen('main')" style="font-weight:900; color:var(--sber-primary); cursor:pointer;">← НАЗАД</div>
+                <div class="header-logo" style="font-size:18px;">ДЕНЕЖНЫЙ ПЕРЕВОД</div>
+                <div></div>
+            </header>
+            <div class="input-group">
+                <p class="label-small" style="margin-bottom:10px;">Получатель</p>
+                <input type="text" id="tr-card-inp" class="luxury-input" placeholder="0000 0000 0000 0000">
+                <p class="label-small" style="margin-bottom:10px;">Сумма перевода</p>
+                <input type="number" id="tr-amt-inp" class="luxury-input" placeholder="Введите сумму ₽">
+                <button class="luxury-btn" onclick="apiTransfer()">ПОДТВЕРДИТЬ ПЕРЕВОД</button>
+            </div>
+        </div>
+
+        <div id="scr-exchange" class="screen">
+            <header class="header-main">
+                <div onclick="showScreen('main')" style="font-weight:900; color:var(--sber-primary); cursor:pointer;">← НАЗАД</div>
+                <div class="header-logo" style="font-size:18px;">ВАЛЮТНЫЙ ЦЕНТР</div>
+                <div></div>
+            </header>
+            
+            <div id="exchange-locked" style="padding:60px 30px; text-align:center;">
+                <div style="font-size:80px; margin-bottom:20px;">🔐</div>
+                <h2>Доступ ограничен</h2>
+                <p style="color:#888; margin: 15px 0 30px 0;">Для покупки иностранной валюты требуется лицензия. Введите секретный код активации.</p>
+                <input type="text" id="secret-code-inp" class="luxury-input" placeholder="Код подтверждения">
+                <button class="luxury-btn" onclick="activateLicense()">АКТИВИРОВАТЬ СЧЕТ</button>
+            </div>
+
+            <div id="exchange-unlocked" style="display:none; padding:25px;">
+                <div class="input-group" style="margin:0;">
+                    <p style="font-weight:900; text-align:center; font-size:22px; margin-bottom:10px;">1 USD = 100 RUB</p>
+                    <p style="color:#888; text-align:center; margin-bottom:25px;">Курс зафиксирован Центральным Банком</p>
+                    <input type="number" id="exch-amt-inp" class="luxury-input" placeholder="Сумма в рублях">
+                    <button class="luxury-btn" onclick="apiExchange()">КУПИТЬ ДОЛЛАРЫ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="scr-invest" class="screen">
+            <header class="header-main">
+                <div onclick="showScreen('main')" style="font-weight:900; color:var(--sber-primary); cursor:pointer;">← НАЗАД</div>
+                <div class="header-logo" style="font-size:18px;">БИРЖЕВОЙ ТРАФИК</div>
+                <div></div>
+            </header>
+            <div style="padding:40px 25px; text-align:center;">
+                <div id="traffic-lights" style="display:flex; justify-content:center; gap:15px; margin-bottom:40px;"></div>
+                <p class="label-small" style="margin-bottom:15px;">Сделайте прогноз на цвет:</p>
+                <input type="number" id="bet-amt-inp" class="luxury-input" placeholder="Ставка ₽">
+                <div style="display:flex; gap:15px;">
+                    <button class="luxury-btn" style="background:#eb5757; flex:1;" onclick="placeBet('red')">КРАСНЫЙ</button>
+                    <button class="luxury-btn" style="background:#27ae60; flex:1;" onclick="placeBet('green')">ЗЕЛЕНЫЙ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="scr-leaders" class="screen">
+            <header class="header-main">
+                <div class="header-logo">Рейтинг Миллионеров</div>
+                <div></div>
+            </header>
+            <div style="display:flex; background:var(--white); padding:15px 20px; border-bottom:1px solid #eee; position:sticky; top:67px; z-index:99;">
+                <button id="sort-rub-btn" class="luxury-btn" style="flex:1; padding:12px; font-size:12px;" onclick="loadGlobalRank('rub')">ТОП ПО ₽</button>
+                <button id="sort-usd-btn" class="luxury-btn" style="flex:1; padding:12px; font-size:12px; background:#2980b9; margin-left:10px;" onclick="loadGlobalRank('usd')">ТОП ПО $</button>
+            </div>
+            <div id="global-rank-list" style="padding-top:10px; padding-bottom:20px;">
+                </div>
+        </div>
+
+        <nav class="bottom-bar" id="app-nav" style="display:none;">
+            <div class="nav-item active" id="nav-home" onclick="showScreen('main', 'nav-home')">
+                <i>🏠</i><span>Главная</span>
+            </div>
+            <div class="nav-item" id="nav-rank" onclick="showScreen('leaders', 'nav-rank')">
+                <i>🏆</i><span>Рейтинг</span>
+            </div>
+            <div class="nav-item" onclick="firebase.auth().signOut()">
+                <i>🚪</i><span>Выход</span>
+            </div>
+        </nav>
+
+    </div>
+
+    <!-- АДМИН ПАНЕЛЬ -->
+    <div id="admin-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:9999; padding:20px; color:white; overflow-y:auto;">
+        <div style="max-width:500px; margin:0 auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+                <h1 style="color:var(--sber-primary); font-size:28px;">👑 АДМИН ПАНЕЛЬ</h1>
+                <button onclick="closeAdminPanel()" style="background:#eb5757; color:white; border:none; padding:12px 24px; border-radius:12px; font-weight:bold; cursor:pointer; font-size:16px;">✕ ЗАКРЫТЬ</button>
+            </div>
+            
+            <div style="background:#1a1a1a; padding:25px; border-radius:20px; margin-bottom:25px;">
+                <h3 style="color:#9b59b6; margin-bottom:15px;">🎁 МАССОВЫЙ БОНУС</h3>
+                <input type="number" id="admin-bonus-amount" class="luxury-input" placeholder="Сумма ₽ за клик" style="background:#222; color:white; border-color:#444; margin-bottom:15px;">
+                <input type="number" id="admin-bonus-minutes" class="luxury-input" placeholder="Длительность (минуты)" style="background:#222; color:white; border-color:#444; margin-bottom:20px;">
+                <button class="luxury-btn" onclick="activateMassBonus()" style="background:linear-gradient(135deg, #9b59b6, #8e44ad);">🚀 АКТИВИРОВАТЬ БОНУС</button>
+            </div>
+            
+            <div style="background:#1a1a1a; padding:25px; border-radius:20px; margin-bottom:25px;">
+                <h3 style="color:#3498db; margin-bottom:15px;">💰 ВЫДАТЬ ВАЛЮТУ</h3>
+                <select id="admin-player-select" class="luxury-input" style="background:#222; color:white; border-color:#444; margin-bottom:15px; height:60px;">
+                    <option value="">Выберите игрока...</option>
+                </select>
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <button onclick="selectCurrency('rub')" style="flex:1; padding:15px; background:#21a038; color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer;" id="currency-rub">RUB</button>
+                    <button onclick="selectCurrency('usd')" style="flex:1; padding:15px; background:#2980b9; color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer; opacity:0.5;" id="currency-usd">USD</button>
+                </div>
+                <input type="number" id="admin-give-amount" class="luxury-input" placeholder="Сумма" style="background:#222; color:white; border-color:#444; margin-bottom:20px;">
+                <button class="luxury-btn" onclick="giveCurrencyToPlayer()" style="background:linear-gradient(135deg, #3498db, #2980b9);">🎯 ВЫДАТЬ</button>
+            </div>
+            
+            <div style="background:#1a1a1a; padding:25px; border-radius:20px;">
+                <h3 style="color:#e74c3c; margin-bottom:15px;">🔒 ЗАБАНИТЬ ИГРОКА</h3>
+                <select id="admin-ban-player-select" class="luxury-input" style="background:#222; color:white; border-color:#444; margin-bottom:15px; height:60px;">
+                    <option value="">Выберите игрока...</option>
+                </select>
+                <input type="number" id="admin-ban-minutes" class="luxury-input" placeholder="Срок бана (минуты)" style="background:#222; color:white; border-color:#444; margin-bottom:20px;">
+                <button class="luxury-btn" onclick="banPlayer()" style="background:linear-gradient(135deg, #e74c3c, #c0392b);">⚡ ЗАБАНИТЬ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. КОНФИГУРАЦИЯ БАЗЫ ДАННЫХ
+        const config = {
+            apiKey: "AIzaSyD1LQ0vd79jZKVlZCUoH2M0A833JB6SSKU",
+            authDomain: "try-bank-2ca5b.firebaseapp.com",
+            databaseURL: "https://try-bank-2ca5b-default-rtdb.firebaseio.com",
+            projectId: "try-bank-2ca5b",
+            storageBucket: "try-bank-2ca5b.firebasestorage.app",
+            messagingSenderId: "211650984196",
+            appId: "1:211650984196:web:37fe4413eba1970c137851"
+        };
+
+        firebase.initializeApp(config);
+        const db = firebase.database();
+        const auth = firebase.auth();
+        let userProfile = null;
+        let currentAdmin = null;
+        let bellClickCount = 0;
+        let bellTimeout = null;
+        let selectedCurrency = 'rub';
+
+        // Удаление лоадера
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('luxury-loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('luxury-loader').style.display='none', 500);
+            }, 2000);
+        };
+
+        // 2. СИСТЕМА АВТОРИЗАЦИИ (С ЗАЩИТОЙ ОТ БАНА ДЛЯ АДМИНА)
+        auth.onAuthStateChanged(user => {
+            if(user) {
+                // Проверяем бан только если пользователь не админ
+                db.ref('bans/' + user.uid).once('value').then(banSnap => {
+                    const banData = banSnap.val();
+                    if(banData && banData.bannedUntil > Date.now()) {
+                        // Показываем экран бана
+                        document.body.innerHTML = `
+                            <div style="position:fixed; top:0; left:0; width:100%; height:100%; background:#1a1a1a; color:white; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:30px; text-align:center;">
+                                <div style="font-size:100px; margin-bottom:30px;">🔒</div>
+                                <h1 style="color:#e74c3c; font-size:32px; margin-bottom:20px;">ДОСТУП ЗАБЛОКИРОВАН</h1>
+                                <p style="font-size:18px; color:#aaa; max-width:400px; line-height:1.5;">
+                                    <b>${banData.bannedBy || "Администратор"}</b> заблокировал ваш доступ.<br><br>
+                                    ⏳ До разблокировки: <b>${Math.ceil((banData.bannedUntil - Date.now()) / 60000)} минут</b>
+                                </p>
+                                <p style="margin-top:40px; color:#888; font-size:14px;">TRY-BANK SECURITY SYSTEM v9.0</p>
+                            </div>
+                        `;
+                        auth.signOut();
+                        return;
+                    }
+                    
+                    // Загружаем данные пользователя
+                    db.ref('users/' + user.uid).on('value', snap => {
+                        userProfile = snap.val();
+                        if(userProfile) {
+                            renderInterface();
+                            updateBonusDisplay();
+                            // Проверяем бонус каждые 30 секунд
+                            setInterval(updateBonusDisplay, 30000);
+                        }
+                    });
+                    showScreen('main');
+                    document.getElementById('app-nav').style.display = 'flex';
+                });
+            } else {
+                showScreen('auth');
+                document.getElementById('app-nav').style.display = 'none';
+            }
+        });
+
+        function apiAuth(mode) {
+            const email = document.getElementById('inp-email').value;
+            const pass = document.getElementById('inp-pass').value;
+            const name = document.getElementById('inp-name').value;
+
+            if(mode === 'reg') {
+                auth.createUserWithEmailAndPassword(email, pass).then(res => {
+                    const newCard = Array.from({length:4}, () => Math.floor(1000+Math.random()*9000)).join(' ');
+                    db.ref('users/' + res.user.uid).set({
+                        uid: res.user.uid,
+                        name: name,
+                        card: newCard,
+                        rub: 1000,
+                        usd: 0,
+                        pwr: 1,
+                        lic: false,
+                        history: [{m: "Стартовый капитал", s: "+1000"}]
+                    });
+                    db.ref('cards/' + newCard.replace(/\s/g, '')).set(res.user.uid);
+                }).catch(err => alert("Ошибка регистрации: " + err.message));
+            } else {
+                auth.signInWithEmailAndPassword(email, pass).catch(err => alert("Ошибка входа: " + err.message));
+            }
+        }
+
+        // 3. СИНХРОНИЗАЦИЯ ИНТЕРФЕЙСА
+        function renderInterface() {
+            document.getElementById('ui-card-name').innerText = userProfile.name;
+            document.getElementById('ui-card-num').innerText = userProfile.card;
+            document.getElementById('ui-rub').innerText = Math.floor(userProfile.rub).toLocaleString();
+            document.getElementById('ui-usd').innerText = (userProfile.usd || 0).toLocaleString();
+            document.getElementById('click-bal-disp').innerText = Math.floor(userProfile.rub).toLocaleString() + " ₽";
+            document.getElementById('ui-pwr').innerText = userProfile.pwr;
+
+            // Лицензия
+            if(userProfile.lic) {
+                document.getElementById('exchange-locked').style.display = 'none';
+                document.getElementById('exchange-unlocked').style.display = 'block';
+            }
+
+            // История
+            const hList = document.getElementById('ui-history-list');
+            hList.innerHTML = "";
+            (userProfile.history || []).slice(-5).reverse().forEach(item => {
+                const color = item.s.includes('+') ? 'var(--sber-primary)' : '#eb5757';
+                hList.innerHTML += `
+                    <div class="history-item">
+                        <div style="font-weight:bold;">${item.m}</div>
+                        <div style="color:${color}; font-weight:900;">${item.s}</div>
+                    </div>
+                `;
+            });
+        }
+
+        // 4. ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ
+        function showScreen(id, navId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('scr-' + id).classList.add('active');
+            
+            if(navId) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                document.getElementById(navId).classList.add('active');
+            }
+
+            if(id === 'invest') initTraffic();
+            if(id === 'leaders') loadGlobalRank('rub');
+        }
+
+        // 5. ФУНКЦИИ КЛИКЕРА (С БОНУСОМ)
+        function performTap() {
+            db.ref('global_bonus').once('value').then(snap => {
+                const bonusData = snap.val();
+                let bonus = 0;
+                
+                if(bonusData && bonusData.active && bonusData.endTime > Date.now()) {
+                    bonus = bonusData.amount || 0;
+                    
+                    // Показываем всплывающее уведомление о бонусе
+                    if(Math.random() > 0.8) {
+                        const notification = document.createElement('div');
+                        notification.textContent = `🎁 +${bonus}₽ БОНУС!`;
+                        notification.style.cssText = `
+                            position: fixed;
+                            top: 100px;
+                            right: 20px;
+                            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+                            color: white;
+                            padding: 12px 20px;
+                            border-radius: 12px;
+                            font-weight: bold;
+                            z-index: 10000;
+                            animation: slideIn 0.3s ease, fadeOut 0.3s ease 1.5s;
+                            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+                        `;
+                        document.body.appendChild(notification);
+                        setTimeout(() => notification.remove(), 1800);
+                    }
+                }
+                
+                const totalClick = userProfile.pwr + bonus;
+                db.ref('users/' + userProfile.uid + '/rub').set(userProfile.rub + totalClick);
+            });
+        }
+
+        function buyPower(cost, newPwr) {
+            if(userProfile.rub >= cost) {
+                db.ref('users/' + userProfile.uid).update({
+                    rub: userProfile.rub - cost,
+                    pwr: newPwr
+                });
+            } else alert("Недостаточно средств!");
+        }
+
+        // 6. ФУНКЦИИ ПЕРЕВОДА
+        async function apiTransfer() {
+            const rawCard = document.getElementById('tr-card-inp').value.replace(/\s/g, '');
+            const amount = parseFloat(document.getElementById('tr-amt-inp').value);
+
+            if(amount > 0 && userProfile.rub >= amount) {
+                const check = await db.ref('cards/' + rawCard).once('value');
+                if(check.exists()) {
+                    const targetId = check.val();
+                    // Зачисляем получателю
+                    db.ref('users/' + targetId).once('value', s => {
+                        const targetData = s.val();
+                        db.ref('users/' + targetId).update({
+                            rub: targetData.rub + amount,
+                            history: [...(targetData.history || []), {m: "Входящий от " + userProfile.name, s: "+" + amount + " ₽"}]
+                        });
+                    });
+                    // Списываем у нас
+                    db.ref('users/' + userProfile.uid).update({
+                        rub: userProfile.rub - amount,
+                        history: [...(userProfile.history || []), {m: "Перевод на карту", s: "-" + amount + " ₽"}]
+                    });
+                    alert("Перевод успешно отправлен!");
+                    showScreen('main');
+                } else alert("Карта не найдена!");
+            } else alert("Ошибка суммы!");
+        }
+
+        // 7. ВАЛЮТА И ЛИЦЕНЗИЯ
+        function activateLicense() {
+            if(document.getElementById('secret-code-inp').value === "emil228") {
+                db.ref('users/' + userProfile.uid).update({lic: true});
+                alert("Лицензия активирована!");
+            } else alert("Неверный код доступа!");
+        }
+
+        function apiExchange() {
+            const rubAmt = parseFloat(document.getElementById('exch-amt-inp').value);
+            if(rubAmt >= 100 && userProfile.rub >= rubAmt) {
+                db.ref('users/' + userProfile.uid).update({
+                    rub: userProfile.rub - rubAmt,
+                    usd: (userProfile.usd || 0) + (rubAmt / 100)
+                });
+                alert("Покупка совершена!");
+            }
+        }
+
+        // 8. БИРЖА (СВЕТОФОР)
+        function initTraffic() {
+            const container = document.getElementById('traffic-lights');
+            container.innerHTML = "";
+            for(let i=0; i<3; i++) {
+                const color = Math.random() > 0.5 ? '#27ae60' : '#eb5757';
+                container.innerHTML += `<div style="width:70px; height:100px; background:${color}; border-radius:15px; box-shadow:0 10px 20px rgba(0,0,0,0.1);"></div>`;
+            }
+        }
+
+        function placeBet(type) {
+            const bet = parseFloat(document.getElementById('bet-amt-inp').value);
+            if(bet > 0 && userProfile.rub >= bet) {
+                const winColor = Math.random() > 0.5 ? 'green' : 'red';
+                if(type === winColor) {
+                    db.ref('users/' + userProfile.uid).update({rub: userProfile.rub + bet});
+                    alert("ПРОГНОЗ ВЕРЕН! + " + bet + " ₽");
+                } else {
+                    db.ref('users/' + userProfile.uid).update({rub: userProfile.rub - bet});
+                    alert("ОШИБКА ПРОГНОЗА! - " + bet + " ₽");
+                }
+                initTraffic();
+            }
+        }
+
+        // 9. ЛИДЕРБОРД
+        function loadGlobalRank(sortMode) {
+            const list = document.getElementById('global-rank-list');
+            list.innerHTML = "<div style='text-align:center; padding:50px; color:#999; font-weight:bold;'>ЗАГРУЗКА РЕЙТИНГА...</div>";
+
+            document.getElementById('sort-rub-btn').style.opacity = sortMode === 'rub' ? '1' : '0.5';
+            document.getElementById('sort-usd-btn').style.opacity = sortMode === 'usd' ? '1' : '0.5';
+
+            db.ref('users').once('value', snap => {
+                list.innerHTML = "";
+                let allPlayers = [];
+                
+                snap.forEach(child => {
+                    allPlayers.push(child.val());
+                });
+
+                allPlayers.sort((a, b) => {
+                    const valA = a[sortMode] || 0;
+                    const valB = b[sortMode] || 0;
+                    return valB - valA;
+                });
+
+                allPlayers.forEach((p, index) => {
+                    const isCurrentUser = p.uid === userProfile.uid;
+                    const rubDisplay = Math.floor(p.rub || 0).toLocaleString();
+                    const usdDisplay = (p.usd || 0).toLocaleString();
+                    
+                    let medal = index + 1;
+                    if(index === 0) medal = "🥇";
+                    if(index === 1) medal = "🥈";
+                    if(index === 2) medal = "🥉";
+
+                    list.innerHTML += `
+                        <div class="leader-entry ${isCurrentUser ? 'me' : ''}">
+                            <div class="rank-badge">${medal}</div>
+                            <div class="info-col">
+                                <div class="info-name">${p.name} ${isCurrentUser ? '(ВЫ)' : ''}</div>
+                                <div class="info-card">${p.card}</div>
+                            </div>
+                            <div class="stats-col">
+                                <div class="stats-rub">${rubDisplay} ₽</div>
+                                <div class="stats-usd">${usdDisplay} $</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // 10. АДМИН СИСТЕМА
+        document.getElementById('bell-icon').addEventListener('click', function(e) {
+            bellClickCount++;
+            if(bellTimeout) clearTimeout(bellTimeout);
+            
+            if(bellClickCount === 3) {
+                const code = prompt("🔐 ВВЕДИТЕ КОД ДОСТУПА К АДМИН-ПАНЕЛИ:");
+                if(code === "emil_b228") {
+                    openAdminPanel();
+                } else if(code) {
+                    alert("❌ Неверный код доступа!");
+                }
+                bellClickCount = 0;
+            }
+            
+            bellTimeout = setTimeout(() => {
+                bellClickCount = 0;
+            }, 2000);
+        });
+
+        function openAdminPanel() {
+            document.getElementById('admin-overlay').style.display = 'block';
+            loadAllPlayers();
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('admin-overlay').style.display = 'none';
+        }
+
+        function loadAllPlayers() {
+            db.ref('users').once('value').then(snapshot => {
+                const playerSelect = document.getElementById('admin-player-select');
+                const banPlayerSelect = document.getElementById('admin-ban-player-select');
+                
+                playerSelect.innerHTML = '<option value="">Выберите игрока...</option>';
+                banPlayerSelect.innerHTML = '<option value="">Выберите игрока...</option>';
+                
+                snapshot.forEach(child => {
+                    const player = child.val();
+                    // Не показываем себя в списке для бана
+                    if(player.uid !== userProfile.uid) {
+                        const option = `<option value="${player.uid}">${player.name} (${player.card}) - ${Math.floor(player.rub || 0)} ₽</option>`;
+                        playerSelect.innerHTML += option;
+                    }
+                    banPlayerSelect.innerHTML += `<option value="${player.uid}">${player.name} (${player.card}) - ${Math.floor(player.rub || 0)} ₽</option>`;
+                });
+            });
+        }
+
+        function selectCurrency(currency) {
+            selectedCurrency = currency;
+            document.getElementById('currency-rub').style.opacity = currency === 'rub' ? '1' : '0.5';
+            document.getElementById('currency-usd').style.opacity = currency === 'usd' ? '1' : '0.5';
+        }
+
+        function activateMassBonus() {
+            const amount = parseInt(document.getElementById('admin-bonus-amount').value);
+            const minutes = parseInt(document.getElementById('admin-bonus-minutes').value);
+            
+            if(!amount || amount <= 0 || !minutes || minutes <= 0) {
+                alert("❌ Заполните все поля корректно!");
+                return;
+            }
+            
+            const bonusData = {
+                active: true,
+                amount: amount,
+                startTime: Date.now(),
+                endTime: Date.now() + (minutes * 60000),
+                activatedBy: userProfile.name
+            };
+            
+            db.ref('global_bonus').set(bonusData).then(() => {
+                alert(`✅ Бонус активирован!\nВсе игроки получат +${amount}₽ за клик\nна ${minutes} минут`);
+                updateBonusDisplay();
+                closeAdminPanel();
+            });
+        }
+
+        function updateBonusDisplay() {
+            db.ref('global_bonus').once('value').then(snap => {
+                const bonusData = snap.val();
+                const banner = document.getElementById('bonus-banner');
+                
+                if(bonusData && bonusData.active && bonusData.endTime > Date.now()) {
+                    const minutesLeft = Math.ceil((bonusData.endTime - Date.now()) / 60000);
+                    document.getElementById('bonus-amount').textContent = bonusData.amount;
+                    document.getElementById('bonus-time').textContent = minutesLeft;
+                    banner.style.display = 'block';
+                    
+                    // Если время вышло, деактивируем бонус
+                    if(minutesLeft <= 0) {
+                        db.ref('global_bonus').update({active: false});
+                        banner.style.display = 'none';
+                    }
+                } else {
+                    banner.style.display = 'none';
+                }
+            });
+        }
+
+        function giveCurrencyToPlayer() {
+            const playerId = document.getElementById('admin-player-select').value;
+            const amount = parseFloat(document.getElementById('admin-give-amount').value);
+            
+            if(!playerId || !amount || amount <= 0) {
+                alert("❌ Заполните все поля!");
+                return;
+            }
+            
+            db.ref('users/' + playerId).once('value').then(snapshot => {
+                const player = snapshot.val();
+                if(!player) {
+                    alert("❌ Игрок не найден!");
+                    return;
+                }
+                
+                const updateData = {};
+                updateData[selectedCurrency] = (player[selectedCurrency] || 0) + amount;
+                
+                const historyEntry = {
+                    m: `👨‍💼 АДМИН: получено от ${userProfile.name}`,
+                    s: "+" + amount + (selectedCurrency === 'rub' ? ' ₽' : ' $')
+                };
+                
+                updateData.history = [...(player.history || []), historyEntry];
+                
+                db.ref('users/' + playerId).update(updateData).then(() => {
+                    alert(`✅ Выдано ${amount}${selectedCurrency === 'rub' ? '₽' : '$'} игроку ${player.name}`);
+                    document.getElementById('admin-give-amount').value = '';
+                });
+            });
+        }
+
+        function banPlayer() {
+            const playerId = document.getElementById('admin-ban-player-select').value;
+            const minutes = parseInt(document.getElementById('admin-ban-minutes').value);
+            
+            if(!playerId || !minutes || minutes <= 0) {
+                alert("❌ Заполните все поля!");
+                return;
+            }
+            
+            if(playerId === userProfile.uid) {
+                alert("❌ Нельзя забанить себя!");
+                return;
+            }
+            
+            db.ref('users/' + playerId).once('value').then(snapshot => {
+                const player = snapshot.val();
+                if(!player) {
+                    alert("❌ Игрок не найден!");
+                    return;
+                }
+                
+                const banData = {
+                    banned: true,
+                    bannedUntil: Date.now() + (minutes * 60000),
+                    bannedBy: userProfile.name,
+                    bannedReason: "Забанен администратором"
+                };
+                
+                db.ref('bans/' + playerId).set(banData).then(() => {
+                    alert(`⛔ Игрок ${player.name} забанен на ${minutes} минут`);
+                    document.getElementById('admin-ban-minutes').value = '';
+                });
+            });
+        }
+
+        // Добавляем анимации для бонусных уведомлений
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes fadeOut {
+                from { opacity: 1; }
+                to { opacity: 0; }
+            }
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.02); }
+                100% { transform: scale(1); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
